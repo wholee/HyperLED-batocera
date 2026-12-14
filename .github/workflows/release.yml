@@ -1,0 +1,114 @@
+name: Build and Release Appliance Packages
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    name: Package (${{ matrix.arch }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x86_64, aarch64]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate scripts and lockfile
+        run: |
+          bash -n batocera/services/hyperled \
+                  batocera/ports/HyperLED.sh \
+                  batocera/scripts/game-start/hyperled.sh \
+                  batocera/scripts/game-end/hyperled.sh \
+                  batocera/scripts/screensaver-start/hyperled.sh \
+                  batocera/pacman/add-repo.sh \
+                  batocera/pacman/build-pkg.sh \
+                  recalbox/custom.sh \
+                  recalbox/install.sh \
+                  recalbox/uninstall.sh \
+                  libreelec/build-addon.sh
+          python3 -m py_compile batocera/batocera.py libreelec/service.hyperled/service.py scripts/fetch_artifacts.py scripts/update_lockfile.py
+
+      - name: Install zstd and zip
+        run: sudo apt-get update && sudo apt-get install -y zstd zip
+
+      - name: Fetch and SHA-256-verify locked artifacts
+        run: |
+          VERSION="$(python3 -c 'import json; print(json.load(open("package.json"))["version"])')"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          mkdir -p stage/bin stage/py_modules
+          python3 scripts/fetch_artifacts.py --arch "${{ matrix.arch }}" --kms-only --stage stage
+
+      - name: Build Batocera packages (.pkg.tar.zst and .tar.gz)
+        run: |
+          mkdir -p dist
+          bash batocera/pacman/build-pkg.sh "$VERSION" "${{ matrix.arch }}" stage dist
+
+      - name: Build Recalbox portable tarball
+        run: |
+          mkdir -p work_recalbox/HyperLED-recalbox/bin work_recalbox/HyperLED-recalbox/py_modules
+          cp -a stage/bin/. work_recalbox/HyperLED-recalbox/bin/
+          cp -a stage/py_modules/. work_recalbox/HyperLED-recalbox/py_modules/
+          cp batocera/batocera.py recalbox/custom.sh recalbox/install.sh recalbox/uninstall.sh package.json LICENSE work_recalbox/HyperLED-recalbox/
+          chmod +x work_recalbox/HyperLED-recalbox/install.sh work_recalbox/HyperLED-recalbox/uninstall.sh work_recalbox/HyperLED-recalbox/custom.sh work_recalbox/HyperLED-recalbox/batocera.py
+          tar -C work_recalbox -czf "dist/HyperLED-recalbox-${VERSION}-linux-${{ matrix.arch }}.tar.gz" HyperLED-recalbox
+
+      - name: Build LibreELEC x86_64 Kodi Add-on
+        if: matrix.arch == 'x86_64'
+        run: |
+          bash libreelec/build-addon.sh "$VERSION" stage dist
+
+      - name: Upload built packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: appliance-packages-${{ matrix.arch }}
+          path: dist/*
+
+  release:
+    name: Publish GitHub Release
+    needs: package
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS
+        run: |
+          cd release-assets
+          sha256sum * > SHA256SUMS
+
+      - name: Publish Release
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: false
+          body: |
+            ## HyperLED Appliance Packages (${{ github.ref_name }})
+
+            ### Highlights
+            <!-- Replace or remove this section before publishing -->
+            - _Add release highlights here._
+
+            ### Supported Appliances
+            - **Batocera Linux (`x86_64` & `aarch64`)**: `.pkg.tar.zst` (Batocera Store / `pacman`) and portable `.tar.gz`
+            - **Recalbox (`x86_64` & `aarch64`)**: portable `.tar.gz` with `install.sh` / `custom.sh`
+            - **LibreELEC (`x86_64`)**: `service.hyperled-*.zip` Kodi Service Add-on with DRM video overlay plane capture
+          files: |
+            release-assets/*
+            batocera/pacman/add-repo.sh

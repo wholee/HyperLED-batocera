@@ -1,0 +1,56 @@
+#!/bin/bash
+# /userdata/system/services/hyperled — Batocera User Service for HyperLED
+
+HYPERLED_DIR="/userdata/system/hyperled"
+CONFIG_DIR="/userdata/system/configs/hyperled"
+RUNTIME_DIR="/tmp/hyperled-runtime"
+LOG_FILE="/userdata/system/logs/hyperled.log"
+PID_FILE="/var/run/hyperled.pid"
+
+case "$1" in
+    start)
+        if [ -f "$PID_FILE" ] && kill -0 "$(cat "$PID_FILE")" 2>/dev/null; then
+            exit 0
+        fi
+        mkdir -p "$CONFIG_DIR" "$RUNTIME_DIR" "$(dirname "$LOG_FILE")"
+        export QT_QPA_PLATFORM="offscreen"
+        python3 "$HYPERLED_DIR/batocera.py" \
+            --plugin-dir "$HYPERLED_DIR" \
+            --config-dir "$CONFIG_DIR" \
+            --runtime-dir "$RUNTIME_DIR" \
+            --appliance-conf "/userdata/system/batocera.conf" \
+            --web-host "0.0.0.0" \
+            >>"$LOG_FILE" 2>&1 &
+        echo $! > "$PID_FILE"
+        ;;
+    stop)
+        if [ -f "$PID_FILE" ]; then
+            PID="$(cat "$PID_FILE")"
+            if kill -0 "$PID" 2>/dev/null; then
+                kill -TERM "$PID"
+                for _ in $(seq 1 80); do
+                    kill -0 "$PID" 2>/dev/null || break
+                    sleep 0.1
+                done
+                kill -KILL "$PID" 2>/dev/null || true
+            fi
+            rm -f "$PID_FILE"
+        fi
+        ;;
+    restart)
+        "$0" stop
+        "$0" start
+        ;;
+    status)
+        if [ -f "$PID_FILE" ] && kill -0 "$(cat "$PID_FILE")" 2>/dev/null; then
+            echo "hyperled running (pid $(cat "$PID_FILE"))"
+            exit 0
+        fi
+        echo "hyperled stopped"
+        exit 3
+        ;;
+    *)
+        echo "Usage: $0 {start|stop|restart|status}"
+        exit 1
+        ;;
+esac

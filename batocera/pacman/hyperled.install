@@ -1,0 +1,26 @@
+post_install() {
+    chmod +x /userdata/system/services/hyperled \
+             /userdata/system/hyperled/batocera.py \
+             /userdata/system/hyperled/bin/hyperled-bridge \
+             /userdata/roms/ports/HyperLED.sh \
+             /userdata/system/configs/emulationstation/scripts/game-start/hyperled.sh \
+             /userdata/system/configs/emulationstation/scripts/game-end/hyperled.sh \
+             /userdata/system/configs/emulationstation/scripts/screensaver-start/hyperled.sh 2>/dev/null || true
+    if [ -f /userdata/system/hyperled/bin/HyperHDR-custom/AppRun ]; then
+        chmod +x /userdata/system/hyperled/bin/HyperHDR-custom/AppRun 2>/dev/null || true
+    fi
+    echo "HyperLED installed! Enable it in System Settings -> Services, then open http://batocera.local:8095"
+}
+
+post_upgrade() {
+    post_install
+    if command -v batocera-services >/dev/null 2>&1; then
+        batocera-services restart hyperled 2>/dev/null || true
+    fi
+}
+
+pre_remove() {
+    if command -v batocera-services >/dev/null 2>&1; then
+        batocera-services stop hyperled 2>/dev/null || true
+    fi
+}
