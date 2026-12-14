@@ -147,7 +147,7 @@ def main(argv: list[str] | None = None) -> int:
 
         b = lock["bridge"]
         b_base = f"https://github.com/{b['repo']}/releases/download/{b['version']}"
-        b_entry = b["artifacts"][arch]["kms_only"] if args.kms_only else b["artifacts"][arch]["full"]
+        b_entry = b["artifacts"][arch]["kms"] if args.kms_only else b["artifacts"][arch]["full"]
         _download_verified(
             f"{b_base}/{b_entry['filename']}",
             b_entry["sha256"],
