@@ -26,6 +26,7 @@ chmod +x "$ADDON_ROOT/batocera.py" "$ADDON_ROOT/bin/hyperled-bridge"
 [ -f "$ADDON_ROOT/bin/HyperHDR-custom/AppRun" ] && chmod +x "$ADDON_ROOT/bin/HyperHDR-custom/AppRun"
 
 mkdir -p "$OUT_DIR"
+OUT_DIR="$(cd "$OUT_DIR" && pwd)"
 ZIP_OUT="$OUT_DIR/service.hyperled-${VERSION}-x86_64.zip"
 (cd "$WORK" && zip -qr "$ZIP_OUT" service.hyperled)
 echo "Built: $ZIP_OUT"
