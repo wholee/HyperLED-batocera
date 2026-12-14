@@ -37,7 +37,7 @@ jobs:
                   recalbox/install.sh \
                   recalbox/uninstall.sh \
                   libreelec/build-addon.sh
-          python3 -m py_compile batocera/batocera.py libreelec/service.hyperled/service.py scripts/fetch_artifacts.py scripts/update_lockfile.py
+          python3 -m py_compile batocera/batocera.py batocera/pacman/build-repo-db.py libreelec/service.hyperled/service.py scripts/fetch_artifacts.py scripts/update_lockfile.py
 
       - name: Install zstd and zip
         run: sudo apt-get update && sudo apt-get install -y zstd zip
@@ -112,3 +112,25 @@ jobs:
           files: |
             release-assets/*
             batocera/pacman/add-repo.sh
+
+      - name: Install zstd for pacman repo DB
+        run: sudo apt-get update && sudo apt-get install -y zstd
+
+      - name: Build Batocera Store pacman repo (gh-pages)
+        run: |
+          mkdir -p gh-pages-out/batocera/x86_64 gh-pages-out/batocera/aarch64
+          cp release-assets/hyperled-*-x86_64.pkg.tar.zst gh-pages-out/batocera/x86_64/
+          cp release-assets/hyperled-*-aarch64.pkg.tar.zst gh-pages-out/batocera/aarch64/
+          python3 batocera/pacman/build-repo-db.py gh-pages-out/batocera/x86_64
+          python3 batocera/pacman/build-repo-db.py gh-pages-out/batocera/aarch64
+          cp batocera/pacman/add-repo.sh gh-pages-out/batocera/add-repo.sh
+          touch gh-pages-out/.nojekyll
+
+      - name: Publish Batocera Store repo to gh-pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./gh-pages-out
+          publish_branch: gh-pages
+          keep_files: false
+          commit_message: "chore: publish Batocera pacman repo ${{ github.ref_name }}"
