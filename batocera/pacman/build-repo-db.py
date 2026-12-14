@@ -38,7 +38,10 @@ def _inspect_pkg_zst(pkg_path: Path) -> tuple[dict[str, list[str]], list[str]]:
     file_list: list[str] = []
     with tarfile.open(fileobj=io.BytesIO(proc.stdout), mode="r:") as tf:
         for member in tf.getmembers():
-            name = member.name.lstrip("./")
+            name = member.name
+            while name.startswith("./"):
+                name = name[2:]
+            name = name.lstrip("/")
             if name == ".PKGINFO":
                 src = tf.extractfile(member)
                 if src is not None:
