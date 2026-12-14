@@ -14,9 +14,30 @@ from pathlib import Path
 
 sys.path.insert(0, "/userdata/system/hyperled/py_modules")
 
+def _find_pin_file():
+    import os
+    try:
+        with urllib.request.urlopen("http://127.0.0.1:8095/api/auth/status", timeout=3) as resp:
+            status = json.loads(resp.read().decode("utf-8", errors="replace") or "{}")
+            hint = str(status.get("pin_hint_path") or "").strip()
+            if hint and Path(hint).is_file():
+                return Path(hint)
+    except Exception:
+        pass
+    candidates = []
+    xdg_rt = os.environ.get("XDG_RUNTIME_DIR", "").strip()
+    if xdg_rt:
+        candidates.append(Path(xdg_rt) / "hyperled" / "webui-pin.txt")
+    candidates.append(Path(f"/tmp/hyperled-{os.getuid()}") / "webui-pin.txt")
+    candidates.append(Path("/tmp/hyperled-0/webui-pin.txt"))
+    for cand in candidates:
+        if cand.is_file():
+            return cand
+    return None
+
 def fetch_qr():
-    pin_file = Path("/tmp/hyperled-runtime/webui-pin.txt")
-    if not pin_file.is_file():
+    pin_file = _find_pin_file()
+    if not pin_file:
         return None
     pin = pin_file.read_text(encoding="utf-8").strip()
     import http.cookiejar

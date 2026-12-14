@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fetch and SHA-256-verify locked HyperLED-desktop runtime artifacts.
+"""Fetch and SHA-256-verify locked HyperLED-batocera runtime artifacts.
 
 Populates a staging directory with:
 - Pre-extracted headless HyperHDR AppDir (bin/HyperHDR-custom/AppRun, avoiding FUSE)
@@ -55,7 +55,7 @@ def _download_verified(url: str, expected: str, dest: Path, mode: int = 0o644) -
     tmp_path = Path(tmp_name)
     try:
         print(f"[fetch] Downloading {url}", flush=True)
-        req = urllib.request.Request(url, headers={"User-Agent": "HyperLED-desktop-build/2.3"})
+        req = urllib.request.Request(url, headers={"User-Agent": "HyperLED-batocera-build/2.3"})
         with urllib.request.urlopen(req, timeout=300) as resp, tmp_path.open("wb") as out:
             shutil.copyfileobj(resp, out)
         actual = _sha256_file(tmp_path)
@@ -120,7 +120,7 @@ def main(argv: list[str] | None = None) -> int:
     py_dir = args.stage / "py_modules"
     bin_dir.mkdir(parents=True, exist_ok=True)
 
-    with tempfile.TemporaryDirectory(prefix="hyperled-desktop-dl-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="hyperled-batocera-dl-") as tmp:
         tmp_dir = Path(tmp)
 
         h = lock["hyperhdr"]
@@ -164,7 +164,7 @@ def main(argv: list[str] | None = None) -> int:
 
     shutil.copy2(repo_root / "package.json", args.stage / "package.json")
     shutil.copy2(repo_root / "LICENSE", args.stage / "LICENSE")
-    print(f"[fetch] Staged HyperLED-desktop ({arch}) -> {args.stage}", flush=True)
+    print(f"[fetch] Staged HyperLED-batocera ({arch}) -> {args.stage}", flush=True)
     return 0
 
 

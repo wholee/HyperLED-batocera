@@ -3,9 +3,9 @@
 
 Reads primary display selection from ``batocera.conf`` / ``recalbox.conf``
 (ignoring secondary marquee ``global.videooutput2``), applies appliance-friendly
-defaults (LAN Web UI on ``0.0.0.0``, autostart HyperHDR & bridge, UNIX sockets in
-``/tmp/hyperled-runtime`` for FAT32/exFAT ``/userdata`` safety), and recovers
-any active EmulationStation game via ``http://127.0.0.1:1234/runningGame``.
+first-boot defaults (LAN Web UI on ``0.0.0.0``, autostart HyperHDR & bridge,
+persistent runtime dir for ``hyperhdr.db`` while UNIX sockets stay in ``/tmp``),
+and recovers any active EmulationStation game via ``http://127.0.0.1:1234/runningGame``.
 """
 
 from __future__ import annotations
@@ -63,23 +63,27 @@ class BatoceraController(HyperledController):
 
     def __init__(self, host: RuntimeHost, *, appliance_conf: Path) -> None:
         self._appliance_conf = appliance_conf
+        is_first_boot = not (host.settings_dir / "settings.json").exists()
         super().__init__(host)
-        self._apply_appliance_defaults()
+        self._apply_appliance_defaults(is_first_boot=is_first_boot)
 
-    def _apply_appliance_defaults(self) -> None:
+    def _apply_appliance_defaults(self, *, is_first_boot: bool = False) -> None:
         changed = False
-        if not self.config.get("web_ui_lan_access", False):
-            self.config["web_ui_lan_access"] = True
-            changed = True
+        if is_first_boot:
+            if not self.config.get("web_ui_lan_access", False):
+                self.config["web_ui_lan_access"] = True
+                changed = True
+            if not self.config.get("autostart_hyperhdr", False):
+                self.config["autostart_hyperhdr"] = True
+                changed = True
+            if not self.config.get("autostart_bridge", False):
+                self.config["autostart_bridge"] = True
+                changed = True
         if self.config.get("desktop_tray_icon", True):
             self.config["desktop_tray_icon"] = False
             changed = True
         if self.config.get("auto_check_updates", True):
             self.config["auto_check_updates"] = False
-            changed = True
-        if not self.config_file.exists():
-            self.config["autostart_hyperhdr"] = True
-            self.config["autostart_bridge"] = True
             changed = True
         if str(self.config.get("kms_monitor", "auto") or "auto") == "auto":
             primary_out = read_appliance_videooutput(self._appliance_conf)
@@ -107,7 +111,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run HyperLED on Batocera or Recalbox.")
     parser.add_argument("--plugin-dir", type=Path, default=Path("/userdata/system/hyperled"))
     parser.add_argument("--config-dir", type=Path, default=Path("/userdata/system/configs/hyperled"))
-    parser.add_argument("--runtime-dir", type=Path, default=Path("/tmp/hyperled-runtime"))
+    parser.add_argument("--runtime-dir", type=Path, default=Path("/userdata/system/configs/hyperled/runtime"))
     parser.add_argument("--appliance-conf", type=Path, default=Path("/userdata/system/batocera.conf"))
     parser.add_argument("--web-host", default="0.0.0.0")
     args = parser.parse_args(argv)

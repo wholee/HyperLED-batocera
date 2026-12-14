@@ -9,8 +9,8 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
-import sys
 import urllib.request
 from pathlib import Path
 
@@ -44,17 +44,24 @@ def main() -> int:
         profile_dir = Path(xbmcvfs.translatePath(addon.getAddonInfo("profile")))
     else:
         profile_dir = Path("/storage/.kodi/userdata/addon_data/service.hyperled")
-    runtime_dir = Path("/tmp/hyperled-runtime")
+    runtime_dir = profile_dir / "runtime"
     profile_dir.mkdir(parents=True, exist_ok=True)
     runtime_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        os.chmod(runtime_dir, 0o700)
+    except OSError:
+        pass
 
     env = dict(os.environ)
     env["QT_QPA_PLATFORM"] = "offscreen"
     env["HYPERLED_WEB_HOST"] = "0.0.0.0"
 
+    python_bin = shutil.which("python3") or "/usr/bin/python3"
+    log_path = profile_dir / "hyperled.log"
+    log_fh = open(log_path, "ab")
     proc = subprocess.Popen(
         [
-            sys.executable,
+            python_bin,
             str(addon_dir / "batocera.py"),
             "--plugin-dir", str(addon_dir),
             "--config-dir", str(profile_dir),
@@ -62,10 +69,15 @@ def main() -> int:
             "--web-host", "0.0.0.0",
         ],
         env=env,
+        stdout=log_fh,
+        stderr=subprocess.STDOUT,
     )
 
     if xbmc is None:
-        return proc.wait()
+        try:
+            return proc.wait()
+        finally:
+            log_fh.close()
 
     class _Player(xbmc.Player):  # type: ignore[misc]
         def onAVStarted(self) -> None:
@@ -82,14 +94,19 @@ def main() -> int:
     _player = _Player()
     try:
         while not monitor.abortRequested():
+            if proc.poll() is not None:
+                xbmc.log(f"[service.hyperled] Daemon exited unexpectedly (rc={proc.returncode}); see {log_path}", xbmc.LOGERROR)
+                break
             if monitor.waitForAbort(2.0):
                 break
     finally:
-        proc.terminate()
-        try:
-            proc.wait(timeout=8.0)
-        except subprocess.TimeoutExpired:
-            proc.kill()
+        if proc.poll() is None:
+            proc.terminate()
+            try:
+                proc.wait(timeout=8.0)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+        log_fh.close()
     return 0
 
 
