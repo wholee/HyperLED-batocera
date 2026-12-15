@@ -1,7 +1,7 @@
 {
   "name": "hyperled-batocera",
-  "version": "2.10.0",
-  "description": "Zero-copy DRM/KMS ambilight capture & HyperHDR LED control for Batocera Linux, Recalbox, and LibreELEC appliances.",
+  "version": "2.10.1",
+  "description": "Zero-copy DRM/KMS ambilight capture & Local Web UI wrapper around a headless HyperHDR engine for Batocera Linux, Recalbox, and LibreELEC appliances.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/wholee/HyperLED-batocera.git"

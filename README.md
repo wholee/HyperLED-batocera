@@ -1,6 +1,6 @@
 # HyperLED for Batocera, Recalbox & LibreELEC
 
-Zero-copy DRM/KMS ambient lighting for bare-metal retro-gaming and media Linux appliances (`x86_64` & `aarch64`), powered by [`wholee/HyperLED-core`](https://github.com/wholee/HyperLED-core), [`wholee/HyperLED-bridge`](https://github.com/wholee/HyperLED-bridge) (`hyperled-bridge-kms`), and [`wholee/HyperLED-hyperhdr`](https://github.com/wholee/HyperLED-hyperhdr).
+Zero-copy DRM/KMS ambient lighting for bare-metal retro-gaming and media Linux appliances (`x86_64` & `aarch64`), pairing [`wholee/HyperLED-core`](https://github.com/wholee/HyperLED-core) (Local Web UI `:8095` & wrapper daemon) and [`wholee/HyperLED-bridge`](https://github.com/wholee/HyperLED-bridge) (`hyperled-bridge-kms`) with the stripped-down headless **HyperHDR** engine in [`wholee/HyperLED-hyperhdr`](https://github.com/wholee/HyperLED-hyperhdr) (derived from upstream [HyperHDR](https://github.com/awawa-dev/HyperHDR)).
 
 > For full documentation, LED hardware setup, FAQ, screenshots, and bug reports, see the **[HyperLED Master Hub](https://github.com/wholee/HyperLED)**.
 

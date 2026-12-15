@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="service.hyperled" name="HyperLED Ambient Lighting" version="2.10.0" provider-name="wholee">
+<addon id="service.hyperled" name="HyperLED Ambient Lighting" version="2.10.1" provider-name="wholee">
   <requires>
     <import addon="xbmc.python" version="3.0.1"/>
   </requires>
   <extension point="xbmc.service" library="service.py"/>
   <extension point="xbmc.addon.metadata">
-    <summary lang="en_GB">Zero-copy DRM/KMS &amp; Overlay Plane Ambilight (HyperHDR + HyperLED)</summary>
-    <description lang="en_GB">Runs HyperLED and headless HyperHDR on LibreELEC x86_64 with DRM/KMS + video overlay plane capture (Kodi DRM Prime) and phone/LAN Web UI on port 8095.</description>
+    <summary lang="en_GB">Zero-copy DRM/KMS &amp; Overlay Plane Ambilight (HyperLED)</summary>
+    <description lang="en_GB">Runs HyperLED—a custom UI and DRM/KMS + video overlay plane capture (Kodi DRM Prime) wrapper around a stripped-down headless HyperHDR engine—on LibreELEC x86_64 with a phone/LAN Web UI on port 8095.</description>
     <platform>linux</platform>
     <license>MIT</license>
     <source>https://github.com/wholee/HyperLED-batocera</source>
