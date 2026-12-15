@@ -6,7 +6,7 @@
   <extension point="xbmc.service" library="service.py"/>
   <extension point="xbmc.addon.metadata">
     <summary lang="en_GB">Zero-copy DRM/KMS &amp; Overlay Plane Ambilight (HyperLED)</summary>
-    <description lang="en_GB">Runs HyperLED—a custom UI and DRM/KMS + video overlay plane capture (Kodi DRM Prime) wrapper around a stripped-down headless HyperHDR engine—on LibreELEC x86_64 with a phone/LAN Web UI on port 8095.</description>
+    <description lang="en_GB">Runs HyperLED (a custom UI and DRM/KMS + video overlay plane capture wrapper around a stripped-down headless HyperHDR engine) on LibreELEC x86_64 with a phone/LAN Web UI on port 8095.</description>
     <platform>linux</platform>
     <license>MIT</license>
     <source>https://github.com/wholee/HyperLED-batocera</source>
